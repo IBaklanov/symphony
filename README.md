@@ -34,6 +34,9 @@ help with the setup:
 > Set up Symphony for my repository based on
 > https://github.com/openai/symphony/blob/main/elixir/README.md
 
+The default Elixir workflow config can also exclude Linear issues by label, for example to keep
+`codex-app` tickets out of Symphony's polling loop when another automation owns them.
+
 ---
 
 ## License

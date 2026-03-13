@@ -351,7 +351,12 @@ defmodule SymphonyElixir.Orchestrator do
 
         terminate_running_issue(state, issue.id, true)
 
-      !issue_routable_to_worker?(issue) ->
+      issue_ignored_by_label?(issue) ->
+        Logger.info("Issue ignored due to configured label: #{issue_context(issue)} labels=#{inspect(issue.labels)}; stopping active agent")
+
+        terminate_running_issue(state, issue.id, false)
+
+      !issue_assigned_to_worker?(issue) ->
         Logger.info("Issue no longer routed to this worker: #{issue_context(issue)} assignee=#{inspect(issue.assignee_id)}; stopping active agent")
 
         terminate_running_issue(state, issue.id, false)
@@ -606,11 +611,27 @@ defmodule SymphonyElixir.Orchestrator do
 
   defp candidate_issue?(_issue, _active_states, _terminal_states), do: false
 
-  defp issue_routable_to_worker?(%Issue{assigned_to_worker: assigned_to_worker})
+  defp issue_routable_to_worker?(%Issue{} = issue) do
+    issue_assigned_to_worker?(issue) and !issue_ignored_by_label?(issue)
+  end
+
+  defp issue_assigned_to_worker?(%Issue{assigned_to_worker: assigned_to_worker})
        when is_boolean(assigned_to_worker),
        do: assigned_to_worker
 
-  defp issue_routable_to_worker?(_issue), do: true
+  defp issue_assigned_to_worker?(_issue), do: true
+
+  defp issue_ignored_by_label?(%Issue{labels: labels}) when is_list(labels) do
+    ignored_labels = ignored_label_set()
+
+    MapSet.size(ignored_labels) > 0 and
+      Enum.any?(labels, fn
+        label when is_binary(label) -> MapSet.member?(ignored_labels, normalize_label_name(label))
+        _ -> false
+      end)
+  end
+
+  defp issue_ignored_by_label?(_issue), do: false
 
   defp todo_issue_blocked_by_non_terminal?(
          %Issue{state: issue_state, blocked_by: blockers},
@@ -639,8 +660,21 @@ defmodule SymphonyElixir.Orchestrator do
     MapSet.member?(active_states, normalize_issue_state(state_name))
   end
 
+  defp normalize_label_name(label) when is_binary(label) do
+    label
+    |> String.trim()
+    |> String.downcase()
+  end
+
   defp normalize_issue_state(state_name) when is_binary(state_name) do
     String.downcase(String.trim(state_name))
+  end
+
+  defp ignored_label_set do
+    Config.settings!().tracker.ignored_labels
+    |> Enum.map(&normalize_label_name/1)
+    |> Enum.filter(&(&1 != ""))
+    |> MapSet.new()
   end
 
   defp terminal_state_set do
