@@ -90,8 +90,6 @@ Minimal example:
 tracker:
   kind: linear
   project_slug: "..."
-  ignored_labels:
-    - codex-app
 workspace:
   root: ~/code/workspaces
 hooks:
@@ -130,8 +128,9 @@ Notes:
 - If a hook needs `mise exec` inside a freshly cloned workspace, trust the repo config and fetch
   the project dependencies in `hooks.after_create` before invoking `mise` later from other hooks.
 - `tracker.api_key` reads from `LINEAR_API_KEY` when unset or when value is `$LINEAR_API_KEY`.
-- `tracker.ignored_labels` skips any Linear issue carrying one of those labels after normalizing
-  names to lowercase, which is useful for excluding tickets managed by another automation flow.
+- `tracker.ignored_labels` optionally skips any Linear issue carrying one of those labels after
+  normalizing names to lowercase, which is useful for splitting work between Symphony and other
+  automation flows in the same tracker project.
 - For path values, `~` is expanded to the home directory.
 - For env-backed path values, use `$VAR`. `workspace.root` resolves `$VAR` before path handling,
   while `codex.command` stays a shell command string and any `$VAR` expansion there happens in the
